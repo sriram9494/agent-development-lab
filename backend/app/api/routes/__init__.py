@@ -1,0 +1,1 @@
+"""FastAPI route modules for health, support, and pipeline endpoints."""

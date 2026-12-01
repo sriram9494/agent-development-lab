@@ -1,0 +1,1 @@
+"""Reserved for the state schema shared by pipeline workflow nodes."""
