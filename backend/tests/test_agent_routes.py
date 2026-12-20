@@ -112,3 +112,32 @@ def test_pipeline_agent_caps_generated_tokens(monkeypatch):
 
     assert result == "Short diagnosis"
     assert received["max_tokens"] == 256
+
+
+def test_pipeline_agent_includes_retrieved_knowledge(monkeypatch):
+    """Include relevant knowledge context in the pipeline model prompt."""
+    async def fake_retrieve(query: str, limit: int = 4):
+        assert "Permission denied" in query
+        return ["Permission denied may indicate an insufficient service-account role."]
+
+    async def fake_generate(**kwargs):
+        assert "Relevant knowledge base context:" in kwargs["prompt"]
+        assert "insufficient service-account role" in kwargs["prompt"]
+        return "Check the service account permissions."
+
+    monkeypatch.setattr(
+        "app.agents.pipeline.agent.retrieve_pipeline_knowledge",
+        fake_retrieve,
+    )
+    monkeypatch.setattr(
+        "app.agents.pipeline.agent.llm_service.generate",
+        fake_generate,
+    )
+
+    result = asyncio.run(
+        troubleshoot_pipeline(
+            error_message="Permission denied",
+            pipeline_name="daily-import",
+        )
+    )
+    assert result == "Check the service account permissions."

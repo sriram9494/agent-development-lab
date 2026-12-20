@@ -2,6 +2,7 @@
 
 from app.agents.pipeline.prompts import PIPELINE_SYSTEM_PROMPT
 from app.services.llm_service import llm_service
+from app.vector_store.retriever import retrieve_pipeline_knowledge
 
 
 async def troubleshoot_pipeline(
@@ -28,6 +29,14 @@ async def troubleshoot_pipeline(
     details.append(f"Error: {error_message}")
     if logs:
         details.append(f"Execution logs:\n{logs}")
+
+    query = "\n".join(details)
+    retrieved_context = await retrieve_pipeline_knowledge(query)
+    if retrieved_context:
+        details.append(
+            "Relevant knowledge base context:\n"
+            + "\n\n".join(retrieved_context)
+        )
 
     return await llm_service.generate(
         prompt="\n\n".join(details),

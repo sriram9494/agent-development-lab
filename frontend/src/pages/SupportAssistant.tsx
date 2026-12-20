@@ -1,14 +1,26 @@
 import { useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import ChatWindow from "../components/ChatWindow";
-import { sendSupportMessage } from "../services/api";
+import {
+  sendSupportMessage,
+  troubleshootPipelineMessage,
+} from "../services/api";
 import type { ChatMessageData } from "../types/chat";
 
-const suggestedQuestions = [
-  "How do I reset my password?",
-  "I need help with my account",
-  "Where can I find my order?",
-];
+type AssistantMode = "support" | "pipeline";
+
+const suggestedQuestions: Record<AssistantMode, string[]> = {
+  support: [
+    "How do I reset my password?",
+    "I need help with my account",
+    "Where can I find my order?",
+  ],
+  pipeline: [
+    "Permission denied while writing to storage",
+    "Connection refused to the database",
+    "Pipeline process ran out of memory",
+  ],
+};
 
 const SupportAssistant = (): React.JSX.Element => {
   const [messages, setMessages] = useState<ChatMessageData[]>([
@@ -23,6 +35,7 @@ const SupportAssistant = (): React.JSX.Element => {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
   const [retryMessage, setRetryMessage] = useState("");
+  const [mode, setMode] = useState<AssistantMode>("support");
   const nextMessageId = useRef(1);
 
   async function sendMessage(text: string, appendUserMessage = true): Promise<void> {
@@ -42,7 +55,10 @@ const SupportAssistant = (): React.JSX.Element => {
     setIsSending(true);
 
     try {
-      const reply = await sendSupportMessage(message);
+      const reply =
+        mode === "pipeline"
+          ? await troubleshootPipelineMessage(message)
+          : await sendSupportMessage(message);
       setMessages((currentMessages) => [
         ...currentMessages,
         { id: nextMessageId.current++, role: "assistant", content: reply },
@@ -129,9 +145,26 @@ const SupportAssistant = (): React.JSX.Element => {
               </svg>
             </div>
             <div className="chat-identity">
-              <h2>Support assistant</h2>
+              <h2>
+                {mode === "pipeline"
+                  ? "Pipeline RAG assistant"
+                  : "Support assistant"}
+              </h2>
               <p><span className="online-dot" /> Ready to chat</p>
             </div>
+            <label className="mode-selector">
+              <span className="sr-only">Assistant mode</span>
+              <select
+                value={mode}
+                onChange={(event) =>
+                  setMode(event.target.value as AssistantMode)
+                }
+                disabled={isSending}
+              >
+                <option value="support">Support</option>
+                <option value="pipeline">Pipeline RAG</option>
+              </select>
+            </label>
             <span className="ai-badge">AI ASSISTANT</span>
           </div>
 
@@ -141,7 +174,7 @@ const SupportAssistant = (): React.JSX.Element => {
             <div className="suggestions" aria-label="Suggested questions">
               <p>Try asking</p>
               <div className="suggestion-list">
-                {suggestedQuestions.map((question) => (
+                {suggestedQuestions[mode].map((question) => (
                   <button
                     className="suggestion"
                     key={question}
