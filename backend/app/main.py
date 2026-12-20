@@ -33,11 +33,13 @@ app.include_router(
     prefix=settings.API_PREFIX,
 )
 
-app.mount(
-    "/ui",
-    StaticFiles(directory=Path(__file__).parent / "static", html=True, check_dir=False),
-    name="frontend",
-)
+frontend_directory = Path(__file__).parent / "static"
+if frontend_directory.is_dir():
+    app.mount(
+        "/ui",
+        StaticFiles(directory=frontend_directory, html=True),
+        name="frontend",
+    )
 
 
 @app.get("/", tags=["Root"])
