@@ -17,6 +17,6 @@ docker run --rm --name agent-development-lab \
   agent-development-lab
 ```
 
-Open the frontend at <http://localhost:8000/ui/> and the backend health endpoint
+Open the frontend at <http://localhost:8000/> and the backend health endpoint
 at <http://localhost:8000/api/v1/health>. Ollama runs separately; the configured
 URL lets the container reach an Ollama service on the Docker host.
